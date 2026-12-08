@@ -85,7 +85,7 @@ public class Arduino implements UsbSerialInterface.UsbReadCallback {
         
         // Android 13+ kompatible Receiver-Registrierung
         if (Build.VERSION.SDK_INT >= 33) { // TIRAMISU = API 33
-            context.registerReceiver(usbReceiver, intentFilter, Context.RECEIVER_EXPORTED);
+            context.registerReceiver(usbReceiver, intentFilter, Context.RECEIVER_NOT_EXPORTED); // System-Broadcasts kommen trotzdem an
         } else {
             context.registerReceiver(usbReceiver, intentFilter);
         }
@@ -122,12 +122,10 @@ public class Arduino implements UsbSerialInterface.UsbReadCallback {
             flags = PendingIntent.FLAG_UPDATE_CURRENT;
         }
         
-        PendingIntent permissionIntent = PendingIntent.getBroadcast(
-            context, 
-            0, 
-            new Intent(ACTION_USB_DEVICE_PERMISSION), 
-            flags
-        );
+        // Explizit (setPackage): ab targetSdk 34 wirft FLAG_MUTABLE mit implizitem Intent eine IllegalArgumentException.
+        Intent permission = new Intent(ACTION_USB_DEVICE_PERMISSION);
+        permission.setPackage(context.getPackageName());
+        PendingIntent permissionIntent = PendingIntent.getBroadcast(context, 0, permission, flags);
         
         Log.i("Arduino", "Requesting USB permission for device: " + device.getDeviceName());
         usbManager.requestPermission(device, permissionIntent);
